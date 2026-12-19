@@ -1,0 +1,10 @@
+# В полном архиве используем проверенные артефакты без загрузки Maven и npm.
+services:
+  backend:
+    build:
+      context: ./release
+      dockerfile: Dockerfile.server
+  web:
+    build:
+      context: ./release
+      dockerfile: Dockerfile.web

@@ -1,0 +1,44 @@
+server:
+  port: ${PORT:8090}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/cyberlearn}
+    username: ${POSTGRES_USER:cyberlearn}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-null-for-primitives: true
+  data:
+    redis:
+      repositories.enabled: false
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 300ms
+      timeout: 500ms
+management.health.redis.enabled: false
+app:
+  trust-proxy: ${APP_TRUST_PROXY:false}
+  jwt: ${JWT_SECRET}
+  secure: ${SECURE_COOKIE:true}
+  origin: ${APP_ORIGIN:http://localhost:3000}
+  demo: ${DEMO_ENABLED:false}
+  cache:
+    courses: 30m
+    sections: 30m
+    lessons: 20m
+    materials: 30m
+    tests: 10m
+    achievements: 60m
+    rank: 2m
+springdoc:
+  api-docs.enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui.enabled: ${SWAGGER_ENABLED:false}
