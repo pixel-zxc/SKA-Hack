@@ -1,0 +1,31 @@
+name: cyberlearn-local
+services:
+  db:
+    extends:
+      file: docker-compose.yml
+      service: db
+    restart: "no"
+    ports: ["127.0.0.1::5432"]
+  redis:
+    extends:
+      file: docker-compose.yml
+      service: redis
+    restart: "no"
+    ports: ["127.0.0.1::6379"]
+  web:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      VITE_LOCAL_API: "true"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:

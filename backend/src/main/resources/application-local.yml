@@ -1,0 +1,13 @@
+# Only used when running from backend/ with the local profile.
+server:
+  address: 127.0.0.1
+  port: 8090
+spring:
+  config.import: "file:../.env.example[.properties]"
+  docker.compose:
+    enabled: true
+    file: ../docker-compose.local.yml
+    arguments: ["--env-file", "../.env.example"]
+    start:
+      skip: never
+      arguments: ["--build"]

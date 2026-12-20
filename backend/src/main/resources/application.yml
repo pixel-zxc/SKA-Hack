@@ -5,6 +5,7 @@ server:
     include-stacktrace: never
     include-binding-errors: never
 spring:
+  docker.compose.enabled: false
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/cyberlearn}
     username: ${POSTGRES_USER:cyberlearn}

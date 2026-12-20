@@ -29,7 +29,14 @@ export type Session = { accessToken: string; user: User };
 export const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15000 }, mutations: { retry: false } },
 });
-export const api = axios.create({ baseURL: '/api', headers: { 'X-CyberLearn': '1' }, timeout: 15000 });
+// In IDEA the browser connects to the loopback-only API directly.
+const localApi = import.meta.env.VITE_LOCAL_API === 'true';
+export const api = axios.create({
+  baseURL: localApi ? 'http://localhost:8090/api' : '/api',
+  withCredentials: localApi,
+  headers: { 'X-CyberLearn': '1' },
+  timeout: 15000,
+});
 let token = '';
 export function setToken(value: string) {
   token = value;

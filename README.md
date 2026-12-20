@@ -2,7 +2,43 @@
 
 Русскоязычная платформа для кейса № 2 хакатона СКФ МТУСИ. В каталоге три раздела, девять уроков, девять карточек для самопроверки, три теста по пять вопросов и десять учебных сообщений. Все данные для демонстрации вымышлены. Адреса в сообщениях приведены как обычный текст.
 
-## Быстрый запуск
+## Запуск в IntelliJ IDEA
+
+Для локальной разработки достаточно **JDK 21** и запущенного **Docker с Compose v2** (в Windows — Docker Desktop в режиме Linux-контейнеров). На первом запуске нужен интернет. Maven, Node.js, PostgreSQL и Redis отдельно устанавливать не нужно.
+
+1. Откройте в IDEA **корень репозитория** через **File → Open** и импортируйте корневой `pom.xml` как Maven-проект. В **Project Structure → Project SDK** выберите JDK 21. Дождитесь окончания синхронизации Maven.
+2. В списке конфигураций рядом с ▶ выберите **CyberLearn** и нажмите **Run** или **Debug**. Конфигурация хранится в `.run/CyberLearn.run.xml`. Она запускает модуль `cyberlearn` из папки `backend` с аргументом `--spring.profiles.active=local`. Обычный запуск класса без этого профиля ожидает настроенный внешний сервер БД и секреты.
+3. Дождитесь сообщения `Started Application`, откройте **http://localhost:3000** и нажмите **Войти в деморежиме**. Используйте именно `localhost`, он указан в разрешённых источниках API. Проверка сервера — http://localhost:8090/actuator/health.
+
+В режиме `local` Java работает в IDEA. Spring Boot поднимает Vite, PostgreSQL и Redis через `docker-compose.local.yml`. Настройки демо читаются из `.env.example`. Порты **3000** и **8090** должны быть свободны. PostgreSQL и Redis получают свободные порты на 127.0.0.1. Остановка приложения завершает работу локальных контейнеров, данные остаются в отдельном томе. После принудительного завершения их можно остановить командой `docker compose --env-file .env.example -f docker-compose.local.yml stop`.
+
+### Тот же запуск из терминала
+
+Проверьте, что `java -version` показывает Java 21. В корне репозитория выполните одну из команд. Maven Wrapper загрузит Maven 3.9.11 и проверит SHA-256 дистрибутива.
+
+**Windows PowerShell**
+
+```powershell
+.\mvnw.cmd -pl backend spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+**Linux и macOS**
+
+```sh
+./mvnw -pl backend spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+### Если IDEA пишет `NoClassDefFoundError: .../AopProxyUtils`
+
+Класс находится в `org.springframework:spring-aop`. Версия управляется Spring Boot. Не добавляйте JAR вручную.
+
+- Если проект открывали до обновления, подключите корневой `pom.xml` через **Add as Maven Project**, отключите **Work Offline** в Maven и нажмите **Reload All Maven Projects**. Выберите сохранённую конфигурацию **CyberLearn** вместо старой конфигурации `Application`.
+- Проверьте, что Maven Importer и Runner используют JDK 21. Сравните результат с командой запуска выше. Если она работает, проверьте **Use classpath of module → cyberlearn** в IDEA.
+- Если Maven сообщает о повреждённом архиве, удалите только папку проблемной версии из `~/.m2/repository/org/springframework/spring-aop/` (в Windows — `%USERPROFILE%\.m2\repository\org\springframework\spring-aop\`) и повторите синхронизацию. При ошибках загрузки проверьте доступ к Maven Central и настройки прокси.
+
+## Быстрый запуск только через Docker
+
+В этом режиме весь проект работает в Docker. Перед запуском остановите конфигурацию IDEA, чтобы освободить порт 3000.
 
 Нужны Docker с Linux-контейнерами и Docker Compose v2. Распакуйте архив, откройте терминал в каталоге с `docker-compose.yml` и выполните
 
@@ -12,7 +48,7 @@ docker compose --env-file .env.example up -d --build --wait
 
 Откройте **http://localhost:3000** и нажмите **Войти в деморежиме**. Первый запуск требует интернет для загрузки образов. PostgreSQL создаст базу, Flyway применит миграции, приложение создаст пользователей. Java, Maven и Node на компьютере для этого способа не нужны.
 
-При запуске из репозитория Docker Compose собирает сервер и клиент из исходников. При первом запуске он также загружает зависимости Maven и npm.
+При запуске из репозитория Docker Compose собирает сервер и клиент из исходников. При первом запуске он также загружает зависимости Maven и npm. Если сеть требует корпоративного прокси, Dockerfile поддерживают необязательные секреты BuildKit — `maven_settings` (settings.xml), `java_cacerts` (хранилище доверенных сертификатов Java) и `npm_ca` (сертификат центра в PEM). Передавайте их через `build.secrets` в локальном файле Compose, не добавляйте их в Git.
 
 Для запуска заранее собранной версии используйте дополнительный файл `docker-compose.release.yml`. Он ожидает готовые файлы `release/app.jar` и `release/dist/`, которые не хранятся в Git. После сборки скопируйте их из `backend/target/cyberlearn-1.0.0.jar` и `frontend/dist/` соответственно, затем выполните
 
@@ -68,12 +104,11 @@ docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.r
 
 ## Автоматические проверки
 
-Для разработки нужны JDK 21, Maven 3.9, Node.js 22.12+ и Docker. Серверные тесты создают отдельные PostgreSQL и Redis с Testcontainers. Они проверяют в том числе повторную и одновременную отправку, ограничение попыток, права, отзыв сессии, выдачу сертификата, инвалидацию кеша и остановку тестового Redis.
+Для запуска тестов из корня нужны JDK 21, Docker и Node.js 22.12+ для клиентской части. В Windows замените `./mvnw` на `.\mvnw.cmd`. Серверные тесты создают отдельные PostgreSQL и Redis с Testcontainers. Они проверяют в том числе повторную и одновременную отправку, ограничение попыток, права, отзыв сессии, выдачу сертификата, инвалидацию кеша и остановку тестового Redis.
 
 ```sh
-cd backend
-mvn test
-cd ../frontend
+./mvnw test
+cd frontend
 npm ci
 npm run build
 npx playwright install chromium
