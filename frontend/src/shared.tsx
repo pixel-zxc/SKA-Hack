@@ -52,6 +52,19 @@ export function ErrorBox({ error }: { error: unknown }) {
     </div>
   ) : null;
 }
+export function LoadError({ message, retry }: { message: string; retry: () => void }) {
+  return (
+    <div className="between flex-wrap">
+      <div className="error grow" role="alert">
+        <AlertCircle size={18} />
+        {message}
+      </div>
+      <button className="btn outline" onClick={retry}>
+        Повторить
+      </button>
+    </div>
+  );
+}
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="center card">

@@ -284,6 +284,9 @@ a.primary:hover {
   flex: 1;
   min-width: 0;
 }
+.error.grow {
+  flex-basis: 16rem;
+}
 input:not([type='checkbox'], [type='radio']),
 select,
 textarea,
@@ -1282,4 +1285,71 @@ blockquote {
 }
 .flash[aria-pressed='true'] .line {
   color: var(--success);
+}
+
+.guide-time {
+  padding-left: 10px;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+body:has(.guide[open]) {
+  overflow: hidden;
+}
+.guide {
+  margin: auto;
+  width: min(490px, calc(100% - 24px));
+  max-height: 92dvh;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 0 18px 80px #12102b35;
+}
+.guide::backdrop {
+  background: #12102b91;
+}
+.guide-steps {
+  display: flex;
+  gap: 8px;
+  margin: 22px 0;
+}
+.guide-steps button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  border-radius: 12px;
+  color: var(--muted);
+  background: var(--soft);
+}
+.guide-steps button:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.guide-steps [aria-current='step'],
+.guide-steps [aria-current='step']:hover {
+  color: white;
+  background: #6847e8;
+}
+.guide h2 {
+  margin: 5px 0 10px;
+}
+.guide p {
+  min-height: 6.2em;
+  color: color-mix(in srgb, var(--text) 85%, var(--muted));
+}
+.guide a {
+  margin: 14px 0 24px;
+  width: fit-content;
+  font-size: 14px;
+  font-weight: 750;
+}
+.guide a:hover {
+  text-decoration: underline;
+}
+.guide-controls {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }

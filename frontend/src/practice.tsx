@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   MailOpen,
@@ -12,7 +12,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { api, client, date, decl, useAction, useData, type Progress, type Test, type Page } from './api';
-import { Back, Bar, Busy, Empty, ErrorBox, Header, Pager } from './shared';
+import { Back, Bar, Busy, Empty, ErrorBox, LoadError, Header, Pager } from './shared';
 type Question = {
   id: number;
   prompt: string;
@@ -166,17 +166,19 @@ export function Quiz() {
     path = '/tests/attempts/' + id,
     attempt = useData<Attempt>(path),
     a = attempt.data;
-  const [index, move] = useState<number | null>(null),
-    [selected, select] = useState<number[]>([]);
+  const [params, setParams] = useSearchParams();
+  const [selected, select] = useState<number[]>([]);
+  // Keep the last explanation visible until the learner explicitly advances.
   const questions = a?.test.questions ?? [],
-    i = index ?? Math.max(0, (a?.answers.length ?? 0) - 1);
+    answered = a?.answers.length ?? 0,
+    advanced = Number(params.get('question')) === answered + 1 && answered < questions.length,
+    i = advanced ? answered : Math.max(0, answered - 1);
   const q = questions[i],
     f = a?.answers.find((f) => f.questionId === q?.id);
   const check = useAction(
     async () =>
       (await api.post<Feedback>(path + '/answers', { questionId: q.id, options: selected })).data,
     (result) => {
-      move(i);
       client.setQueryData([path], {
         ...a,
         score: a!.score + result.score,
@@ -314,7 +316,7 @@ export function Quiz() {
               <button
                 className="btn primary"
                 onClick={() => {
-                  move(i + 1);
+                  setParams({ question: String(i + 2) }, { replace: true });
                   select([]);
                   window.scrollTo(0, 0);
                 }}
@@ -455,8 +457,11 @@ export function Simulator() {
       <div className="subhead">
         <h2>История ответов</h2>
       </div>
-      <ErrorBox error={history.error} />
-      {history.data?.items.length ? (
+      {history.isPending ? (
+        <Busy />
+      ) : history.isError ? (
+        <LoadError message="Не удалось загрузить историю." retry={() => history.refetch()} />
+      ) : history.data.items.length ? (
         <div className="card list">
           {history.data.items.map((h) => (
             <div key={h.id} className="row">

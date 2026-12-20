@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Check, RotateCcw, Layers } from 'lucide-react';
 import { type Section, type Course, get, useData } from './api';
 import { useQuery } from '@tanstack/react-query';
-import { Header, Back, Bar, Busy, Empty, ErrorBox } from './shared';
+import { Header, Back, Bar, Busy, Empty, LoadError } from './shared';
 type Card = { id: number; sectionId: number; prompt: string; answer: string };
 export function Cards() {
   const cards = useData<Card[]>('/cards');
@@ -25,7 +25,9 @@ export function Cards() {
         title="Карточки для повторения"
         sub="Вспомните ответ и переверните карточку. Сложные вопросы можно отложить на второй круг."
       />
-      <ErrorBox error={cards.error || sections.error} />
+      {sections.isError && (
+        <LoadError message="Не удалось загрузить темы." retry={() => sections.refetch()} />
+      )}
       <div className="chips">
         <button className={!topic ? 'chosen' : ''} onClick={() => filter(0)}>
           Все темы
@@ -38,8 +40,10 @@ export function Cards() {
             </button>
           ))}
       </div>
-      {cards.isLoading ? (
+      {cards.isPending ? (
         <Busy />
+      ) : cards.isError ? (
+        <LoadError message="Не удалось загрузить карточки." retry={() => cards.refetch()} />
       ) : list.length ? (
         <Deck key={topic + '-' + list.map((c) => c.id).join('-')} cards={list} />
       ) : (

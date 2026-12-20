@@ -28,7 +28,8 @@ import {
   type Certificate,
   type Badge,
 } from './api';
-import { Logo, Theme, Bar, Busy, Empty, ErrorBox, Header, Pager } from './shared';
+import { QuickGuide } from './guide';
+import { Logo, Theme, Bar, Busy, Empty, ErrorBox, LoadError, Header, Pager } from './shared';
 type Result = {
   id: number;
   title: string;
@@ -99,7 +100,7 @@ export function Profile() {
     cert = useData<Certificate[]>('/certificates/me');
   return (
     <>
-      <Header title="Профиль" />
+      <Header title="Профиль" extra={<QuickGuide />} />
       <div className="card padded">
         <div className="line">
           <div className="avatar large">{u.name[0].toUpperCase()}</div>
@@ -184,10 +185,11 @@ export function Profile() {
       <div className="subhead">
         <h2>История тестов</h2>
       </div>
-      <ErrorBox error={history.error} />
-      {history.isLoading ? (
+      {history.isPending ? (
         <Busy />
-      ) : history.data?.items.length ? (
+      ) : history.isError ? (
+        <LoadError message="Не удалось загрузить историю." retry={() => history.refetch()} />
+      ) : history.data.items.length ? (
         <div className="card list">
           {history.data.items.map((h) => (
             <Link className="row" key={h.id} to={'/practice/attempt/' + h.id}>
@@ -283,10 +285,11 @@ export function Leaderboard() {
         title="Рейтинг"
         sub="За каждое задание баллы начисляются один раз. При равенстве учитываются число решённых заданий и лучшие результаты тестов."
       />
-      <ErrorBox error={rank.error} />
-      {rank.isLoading ? (
+      {rank.isPending ? (
         <Busy />
-      ) : rank.data?.items.length ? (
+      ) : rank.isError ? (
+        <LoadError message="Не удалось загрузить рейтинг." retry={() => rank.refetch()} />
+      ) : rank.data.items.length ? (
         <div className="card list">
           {rank.data.items.map((r) => (
             <div key={r.id} className={'row ' + (r.id === p.user.id ? 'mine' : '')}>

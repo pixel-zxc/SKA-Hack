@@ -29,7 +29,8 @@ import {
   type Section,
   type Test,
 } from './api';
-import { Back, Bar, Busy, Empty, ErrorBox, Header } from './shared';
+import { QuickGuide } from './guide';
+import { Back, Bar, Busy, Empty, ErrorBox, LoadError, Header } from './shared';
 import { Badges } from './profile';
 import { TestCard } from './practice';
 function useCatalog() {
@@ -91,6 +92,7 @@ export function Home() {
   return (
     <>
       <Header
+        extra={<QuickGuide invitation />}
         title={'Привет, ' + p.user.name + '!'}
         sub={
           p.lessons.length
@@ -240,7 +242,8 @@ export function Reader() {
   }, [lesson.isSuccess, lesson.isFetching]);
   const list = catalog.data?.lessons.filter((item) => item.sectionId === l?.sectionId) || [];
   const pos = list.findIndex((item) => item.id === l?.id),
-    next = list[pos + 1];
+    hasPosition = pos >= 0 && !catalog.isError,
+    next = hasPosition ? list[pos + 1] : undefined;
   const dest = next ? '/learn/lesson/' + next.id : '/learn/section/' + l?.sectionId;
   const finish = useAction(
     () => api.post('/lessons/' + id + '/complete'),
@@ -253,7 +256,9 @@ export function Reader() {
       <Back to={'/learn/section/' + l.sectionId}>К урокам раздела</Back>
       <article className="card">
         <div className="line small text-accent">
-          <BookOpen /> Урок {pos + 1} из {list.length} <Clock />
+          <BookOpen />
+          {hasPosition ? `Урок ${pos + 1} из ${list.length}` : 'Урок'}
+          <Clock />
           {l.minutes} мин {complete && <CheckCircle2 />}
         </div>
         <h1>{l.title}</h1>
@@ -275,19 +280,34 @@ export function Reader() {
             ),
           )}
         <ErrorBox error={finish.error} />
-        <div className="end">
-          {complete ? (
-            <Link to={dest} className="btn primary">
-              {next ? 'Следующий урок' : 'К разделу'}
-              <ArrowRight />
-            </Link>
+        {!hasPosition ? (
+          catalog.isFetching ? (
+            <Busy />
           ) : (
-            <button className="btn primary" disabled={finish.isPending} onClick={() => finish.mutate()}>
-              Завершить урок
-              <Check />
-            </button>
-          )}
-        </div>
+            <LoadError
+              message="Не удалось загрузить порядок уроков. Обновите список, чтобы продолжить."
+              retry={() => catalog.refetch()}
+            />
+          )
+        ) : (
+          <div className="end">
+            {complete ? (
+              <Link to={dest} className="btn primary">
+                {next ? 'Следующий урок' : 'К разделу'}
+                <ArrowRight />
+              </Link>
+            ) : (
+              <button
+                className="btn primary"
+                disabled={finish.isPending}
+                onClick={() => finish.mutate()}
+              >
+                Завершить урок
+                <Check />
+              </button>
+            )}
+          </div>
+        )}
       </article>
     </div>
   );

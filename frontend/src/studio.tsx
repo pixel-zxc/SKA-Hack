@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useOutletContext } from 'react-router-dom';
+import { Navigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { api, get, useAction, useData, type Progress, type Page } from './api';
-import { Busy, ErrorBox, Empty, Pager, Header } from './shared';
+import { QuickGuide } from './guide';
+import { Busy, ErrorBox, LoadError, Empty, Pager, Header } from './shared';
 const labels = {
   courses: 'Курсы',
   sections: 'Разделы',
@@ -85,14 +86,17 @@ const fields = {
   tests: ['sectionId', 'title', 'description', 'maxAttempts', 'available', 'questionIds'],
 };
 const base = '/teacher/';
+const tabs = Object.keys(labels) as (keyof typeof labels)[];
 export function Studio() {
   const p = useOutletContext<Progress>();
+  const [params] = useSearchParams();
+  const type = tabs.find((t) => t === params.get('tab')) ?? 'courses';
   if (p.user.role === 'USER') return <Navigate to="/" replace />;
-  return <Manager />;
+  return <Manager key={type} type={type} />;
 }
-function Manager() {
-  const [type, tab] = useState<keyof typeof labels>('courses'),
-    [page, setPage] = useState(0),
+function Manager({ type }: { type: keyof typeof labels }) {
+  const [, setParams] = useSearchParams();
+  const [page, setPage] = useState(0),
     [search, setSearch] = useState(''),
     [id, setId] = useState<number | null>(null);
   const list = useData<Page<Row>>(
@@ -113,17 +117,14 @@ function Manager() {
     );
   return (
     <>
-      <Header title="Управление" sub="Учебные материалы и результаты учеников." />
+      <Header title="Управление" extra={<QuickGuide />} sub="Учебные материалы и результаты учеников." />
       <div className="chips">
-        {(Object.keys(labels) as (keyof typeof labels)[]).map((t) => (
+        {tabs.map((t) => (
           <button
             key={t}
             className={t === type ? 'chosen' : ''}
-            onClick={() => {
-              tab(t);
-              setPage(0);
-              setSearch('');
-            }}
+            aria-pressed={t === type}
+            onClick={() => setParams({ tab: t }, { replace: true })}
           >
             {labels[t]}
           </button>
@@ -150,10 +151,11 @@ function Manager() {
           </button>
         )}
       </div>
-      <ErrorBox error={list.error} />
-      {list.isLoading ? (
+      {list.isPending ? (
         <Busy />
-      ) : !list.data?.items.length ? (
+      ) : list.isError ? (
+        <LoadError message="Не удалось загрузить список." retry={() => list.refetch()} />
+      ) : !list.data.items.length ? (
         <Empty>Записи не найдены</Empty>
       ) : (
         <div className="card list">

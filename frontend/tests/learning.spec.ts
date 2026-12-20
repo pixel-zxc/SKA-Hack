@@ -177,3 +177,66 @@ test('Полная программа и проверка сертификата
   await expect(publicPage.locator('.certificate h2')).toHaveText('Мария');
   await publicPage.close();
 });
+
+test('Обзор ученика на телефоне можно пропустить и снова открыть из профиля', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.goto('/');
+  await button(p, 'Войти в деморежиме').click();
+  await button(p, 'Тёмная тема').click();
+  const open = p.getByRole('button', { name: /Быстрый обзор/ });
+  const guide = p.getByRole('dialog', { name: 'Обзор для ученика' });
+  await expect(open).toBeVisible();
+  await expect(guide).toBeHidden();
+  await open.click();
+  await expect(guide).toContainText('Выберите первый урок');
+  await button(p, 'Далее').click();
+  await expect(guide).toContainText('Шаг 2 из 5');
+  await button(p, 'Назад').click();
+  await button(p, 'Пропустить').click();
+  await p.reload();
+  await expect(p.locator('.topic')).toHaveCount(3);
+  await expect(open).toHaveCount(0);
+
+  await link(p, 'Профиль').click();
+  await open.click();
+  for (const target of ['/learn', '/learn/cards', '/practice', '/practice/simulator', '/profile']) {
+    await expect(guide.getByRole('link')).toHaveAttribute('href', target);
+    expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    await button(p, target === '/profile' ? 'Готово' : 'Далее').click();
+  }
+  await expect(guide).toBeHidden();
+  await open.click();
+  await guide.getByRole('button', { name: /Шаг 2/ }).click();
+  await link(p, 'Открыть карточки').click();
+  await expect(p.locator('.flash')).toBeVisible();
+});
+
+test('Обзор преподавателя ведёт на нужную вкладку управления', async ({ page: p }) => {
+  test.skip(!process.env.DEMO_TEACHER_PASSWORD, 'Нужен демонстрационный аккаунт');
+  await login(p, process.env.DEMO_TEACHER_EMAIL!, process.env.DEMO_TEACHER_PASSWORD);
+  const open = p.getByRole('button', { name: /Быстрый обзор/ });
+  const guide = p.getByRole('dialog', { name: 'Обзор для преподавателя' });
+  await open.click();
+  await expect(guide).toContainText('Соберите программу');
+  await guide.getByRole('button', { name: /Шаг 4/ }).click();
+  await link(p, 'Открыть тесты').click();
+  await expect(button(p, 'Тесты')).toHaveAttribute('aria-pressed', 'true');
+  await p.reload();
+  await expect(button(p, 'Тесты')).toHaveAttribute('aria-pressed', 'true');
+  await open.click();
+  await guide.getByRole('button', { name: /Шаг 3/ }).click();
+  await p.keyboard.press('Escape');
+  await expect(guide).toBeHidden();
+  await open.click();
+  await expect(guide).toContainText('Шаг 1 из 5');
+  await guide.getByRole('button', { name: /Шаг 5/ }).click();
+  const stats = '**/api/teacher/stats*';
+  await p.route(stats, (route) => route.abort('failed'));
+  await link(p, 'Открыть результаты').click();
+  await expect(button(p, 'Результаты')).toHaveAttribute('aria-pressed', 'true');
+  await expect(p.getByRole('alert')).toContainText('загрузить список');
+  await expect(p.getByText('Записи не найдены')).toHaveCount(0);
+  await p.unroute(stats);
+  await button(p, 'Повторить').click();
+  await expect(p.getByText(/Средний результат/).first()).toBeVisible();
+});
