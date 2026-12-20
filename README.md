@@ -30,6 +30,16 @@
 
 ### Если IDEA пишет `NoClassDefFoundError: .../AopProxyUtils`
 
+Выберите **CyberLearn Maven** в списке запуска и нажмите **Run**. Эта конфигурация собирает classpath через Maven и загружает зависимости в отдельную папку `.maven-local` в корне проекта. При первом запуске потребуется интернет. Общий кеш Maven останется без изменений.
+
+В терминале IDEA на Windows можно выполнить ту же команду из корня проекта
+
+```powershell
+.\mvnw.cmd "-Dmaven.repo.local=.maven-local" -pl backend spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+В Linux и macOS замените `.\mvnw.cmd` на `./mvnw`.
+
 Класс находится в `org.springframework:spring-aop`. Версия управляется Spring Boot. Не добавляйте JAR вручную.
 
 - Если проект открывали до обновления, подключите корневой `pom.xml` через **Add as Maven Project**, отключите **Work Offline** в Maven и нажмите **Reload All Maven Projects**. Выберите сохранённую конфигурацию **CyberLearn** вместо старой конфигурации `Application`.

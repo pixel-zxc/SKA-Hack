@@ -11,3 +11,5 @@ playwright-report/
 !.env.example
 /release/app.jar
 /docker-compose.override.yml
+
+/.maven-local/
