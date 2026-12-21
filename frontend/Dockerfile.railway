@@ -6,6 +6,7 @@ COPY . .
 RUN npm run build && chmod -R a+rX dist
 
 FROM nginx:alpine
+ENV DNS_RESOLVER=[fd12::10]
 ENV BACKEND_URL=http://ska-hack.railway.internal:8080
 COPY nginx.railway.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
